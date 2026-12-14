@@ -34,6 +34,13 @@ Un solo `index.html` vanilla — sin build, sin dependencias, sin backend. Todo 
   - `spc` espacios no estándar → **espacio normal**.
   - `quo` comillas/apóstrofos curvos → **rectos**.
   - `dsh` guiones y puntos tipográficos → **ASCII** (`-`, `...`).
+  - `box` **bloques / box-drawing** usados como barra de cita o gutter (el `▎` de Claude
+    Code, barras verticales `│┃`, sombras `░▒▓`, etc.) → se **borran**.
+- **Reflow (pegado de chat/terminal):** el botón "Limpiar pegado de chat ⤵" quita la sangría
+  y la barra de cita del inicio de cada línea (`reflow()` + regex `GUTTER`) y **reúne las
+  líneas cortadas** por el ancho de la terminal en párrafos (línea vacía = salto de párrafo).
+  Primero corre la limpieza de caracteres y luego el reflow. Limitación conocida: une todas
+  las líneas no vacías consecutivas, así que listas o saltos intencionales se fusionan.
 - **UI:** contador en vivo, leyenda con **casillas por categoría** (controlan qué se limpia),
   tooltips por carácter (`U+XXXX NOMBRE`), botones **Pegar ejemplo** / **Vaciar** /
   **Limpiar y copiar** (con fallback de `execCommand` si no hay `navigator.clipboard`).
