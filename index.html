@@ -70,6 +70,10 @@
   .cat.quo .sw{background:var(--quo)} .cat.dsh .sw{background:var(--dsh)}
   .hint{color:var(--mut); font-size:12.5px; margin-top:10px}
   footer{color:#4a5366; font-size:12px; margin-top:26px; text-align:center}
+  .bmc{display:inline-flex; align-items:center; gap:7px; margin-top:16px; padding:9px 15px;
+    background:#ffdd00; color:#0b0d12; font-weight:700; font-size:13.5px; text-decoration:none;
+    border-radius:10px; transition:.12s}
+  .bmc:hover{filter:brightness(1.05); transform:translateY(-1px)}
   #toast{position:fixed; left:50%; bottom:26px; transform:translate(-50%,20px); opacity:0;
     background:#10203a; border:1px solid #2b63d6; color:#dce8ff; padding:10px 16px; border-radius:10px;
     font-size:13.5px; transition:.22s; pointer-events:none; box-shadow:0 10px 30px rgba(0,0,0,.4)}
@@ -106,7 +110,10 @@
     <b style="color:var(--quo)">comillas curvas</b> → rectas,
     <b style="color:var(--dsh)">guiones/puntos</b> → ASCII.</p>
 
-  <footer>Todo pasa en tu navegador — nada se sube a ningún lado. Un solo archivo, cero dependencias.</footer>
+  <footer>
+    Todo pasa en tu navegador — nada se sube a ningún lado. Un solo archivo, cero dependencias.<br>
+    <a class="bmc" href="https://buymeacoffee.com/emilianohil" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+  </footer>
 </div>
 <div id="toast"></div>
 
