@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pegarrápido — caza caracteres fantasma</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#0f1218; --line:#232838; --ink:#e7ecf3; --mut:#8b93a7;
+    --inv:#e5484d; --spc:#f5a524; --quo:#5aa0ff; --dsh:#b47bff; --ok:#30d158;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:radial-gradient(900px 500px at 50% -10%,#141926,#0b0d12 60%);
+    color:var(--ink); font:15px/1.55 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    min-height:100vh; padding:28px 18px 60px;
+  }
+  .wrap{max-width:780px; margin:0 auto}
+  header{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:4px}
+  h1{font-size:26px; margin:0; letter-spacing:-.5px}
+  h1 .dot{color:var(--inv)}
+  .sub{color:var(--mut); font-size:13.5px; margin:0 0 18px}
+  .toolbar{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px}
+  button{
+    font:inherit; font-size:13.5px; color:var(--ink); background:#161b26; border:1px solid var(--line);
+    padding:8px 13px; border-radius:9px; cursor:pointer; transition:.12s;
+  }
+  button:hover{border-color:#39415a; background:#1b2231}
+  button.primary{background:linear-gradient(#2b63d6,#2452b8); border-color:#3a6fe0; color:#fff; font-weight:600}
+  button.primary:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.45; cursor:default}
+  .ed{position:relative; height:320px; border:1px solid var(--line); border-radius:13px; background:var(--panel); overflow:hidden}
+  #back{position:absolute; inset:0; overflow:hidden; pointer-events:none}
+  #hl, #in{
+    font:15px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    padding:16px; white-space:pre-wrap; overflow-wrap:break-word; word-break:break-word; letter-spacing:0;
+  }
+  #hl{margin:0; color:var(--ink); will-change:transform}
+  #in{
+    position:absolute; inset:0; margin:0; border:0; resize:none; outline:none;
+    color:transparent; background:transparent; caret-color:#8ab4ff; overflow:auto; scrollbar-width:thin;
+  }
+  #in::selection{background:rgba(138,180,255,.28)}
+  #in::placeholder{color:#4a5366}
+  .empty{color:#55607a}
+  /* ghost markers */
+  .g{position:relative; border-radius:3px}
+  .g.inv{background:rgba(229,72,77,.22); box-shadow:inset 0 0 0 1px rgba(229,90,95,.55)}
+  .g.inv::after{content:attr(data-a); position:absolute; left:50%; bottom:100%; transform:translateX(-50%);
+    margin-bottom:2px; background:var(--inv); color:#fff; font:700 8px/1 ui-sans-serif,system-ui;
+    letter-spacing:.3px; padding:2px 3px; border-radius:3px; white-space:nowrap; pointer-events:none}
+  .g.spc{background:rgba(245,165,36,.24); box-shadow:inset 0 0 0 1px rgba(245,180,60,.5)}
+  .g.spc::after{content:'·'; position:absolute; left:50%; top:48%; transform:translate(-50%,-50%);
+    color:rgba(255,190,70,.95); font-weight:800; pointer-events:none}
+  .g.quo{background:rgba(90,160,255,.24); box-shadow:inset 0 0 0 1px rgba(120,180,255,.55)}
+  .g.dsh{background:rgba(180,123,255,.24); box-shadow:inset 0 0 0 1px rgba(190,140,255,.55)}
+  /* legend / stats */
+  .bar{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:14px 0 2px}
+  .count{font-size:15px}
+  .count b{font-size:22px; font-variant-numeric:tabular-nums}
+  .count.clean{color:var(--ok)}
+  .legend{display:flex; gap:7px; flex-wrap:wrap; margin-left:auto}
+  .cat{display:inline-flex; align-items:center; gap:7px; padding:5px 10px 5px 8px; border:1px solid var(--line);
+    border-radius:999px; cursor:pointer; user-select:none; font-size:12.5px; color:var(--mut)}
+  .cat input{accent-color:#2b63d6; margin:0}
+  .cat .sw{width:10px; height:10px; border-radius:3px}
+  .cat .n{font-variant-numeric:tabular-nums; color:var(--ink); font-weight:600}
+  .cat.inv .sw{background:var(--inv)} .cat.spc .sw{background:var(--spc)}
+  .cat.quo .sw{background:var(--quo)} .cat.dsh .sw{background:var(--dsh)}
+  .hint{color:var(--mut); font-size:12.5px; margin-top:10px}
+  footer{color:#4a5366; font-size:12px; margin-top:26px; text-align:center}
+  #toast{position:fixed; left:50%; bottom:26px; transform:translate(-50%,20px); opacity:0;
+    background:#10203a; border:1px solid #2b63d6; color:#dce8ff; padding:10px 16px; border-radius:10px;
+    font-size:13.5px; transition:.22s; pointer-events:none; box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  #toast.show{opacity:1; transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Pegar<span class="dot">·</span>rápido</h1>
+  </header>
+  <p class="sub">Pega texto de PDFs, Slack o LLMs y te pinta los caracteres fantasma invisibles —
+    zero-width, soft hyphen, nbsp, comillas curvas— para limpiarlos de un botón.</p>
+
+  <div class="toolbar">
+    <button id="demo">Pegar ejemplo</button>
+    <button id="clear">Vaciar</button>
+    <button id="cleanBtn" class="primary">Limpiar y copiar</button>
+  </div>
+
+  <div class="ed">
+    <div id="back"><div id="hl"></div></div>
+    <textarea id="in" spellcheck="false" autocomplete="off" autocapitalize="off"
+      placeholder="Pega aquí tu texto…"></textarea>
+  </div>
+
+  <div class="bar">
+    <div class="count" id="count"><b>0</b> caracteres fantasma</div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <p class="hint">Pasa el cursor sobre un resaltado para ver qué es. Las casillas controlan qué se limpia:
+    <b style="color:var(--inv)">invisibles</b> se borran,
+    <b style="color:var(--spc)">espacios raros</b> → espacio normal,
+    <b style="color:var(--quo)">comillas curvas</b> → rectas,
+    <b style="color:var(--dsh)">guiones/puntos</b> → ASCII.</p>
+
+  <footer>Todo pasa en tu navegador — nada se sube a ningún lado. Un solo archivo, cero dependencias.</footer>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+// ---- catálogo de caracteres fantasma -------------------------------------
+// [hex, nombre, categoría, reemplazo, abreviatura]
+const CATS = {inv:"Invisible", spc:"Espacio raro", quo:"Comilla curva", dsh:"Guion/puntos"};
+const DEF = [
+  // invisibles / control de formato -> se eliminan
+  ["200B","ZERO WIDTH SPACE","inv","","ZWSP"],
+  ["200C","ZERO WIDTH NON-JOINER","inv","","ZWNJ"],
+  ["200D","ZERO WIDTH JOINER","inv","","ZWJ"],
+  ["2060","WORD JOINER","inv","","WJ"],
+  ["FEFF","ZERO WIDTH NO-BREAK SPACE / BOM","inv","","BOM"],
+  ["00AD","SOFT HYPHEN","inv","","SHY"],
+  ["034F","COMBINING GRAPHEME JOINER","inv","","CGJ"],
+  ["061C","ARABIC LETTER MARK","inv","","ALM"],
+  ["180E","MONGOLIAN VOWEL SEPARATOR","inv","","MVS"],
+  ["200E","LEFT-TO-RIGHT MARK","inv","","LRM"],
+  ["200F","RIGHT-TO-LEFT MARK","inv","","RLM"],
+  ["202A","LEFT-TO-RIGHT EMBEDDING","inv","","BIDI"],
+  ["202B","RIGHT-TO-LEFT EMBEDDING","inv","","BIDI"],
+  ["202C","POP DIRECTIONAL FORMATTING","inv","","BIDI"],
+  ["202D","LEFT-TO-RIGHT OVERRIDE","inv","","BIDI"],
+  ["202E","RIGHT-TO-LEFT OVERRIDE","inv","","BIDI"],
+  ["2066","LEFT-TO-RIGHT ISOLATE","inv","","BIDI"],
+  ["2067","RIGHT-TO-LEFT ISOLATE","inv","","BIDI"],
+  ["2068","FIRST STRONG ISOLATE","inv","","BIDI"],
+  ["2069","POP DIRECTIONAL ISOLATE","inv","","BIDI"],
+  ["2061","FUNCTION APPLICATION","inv","","INV"],
+  ["2062","INVISIBLE TIMES","inv","","INV"],
+  ["2063","INVISIBLE SEPARATOR","inv","","INV"],
+  ["2064","INVISIBLE PLUS","inv","","INV"],
+  ["115F","HANGUL CHOSEONG FILLER","inv","","FILL"],
+  ["1160","HANGUL JUNGSEONG FILLER","inv","","FILL"],
+  ["3164","HANGUL FILLER","inv","","FILL"],
+  ["FFA0","HALFWIDTH HANGUL FILLER","inv","","FILL"],
+  ["FFFC","OBJECT REPLACEMENT CHARACTER","inv","","OBJ"],
+  ["FFFD","REPLACEMENT CHARACTER","inv","","�"],
+  ["2028","LINE SEPARATOR","inv","\n","LSEP"],
+  ["2029","PARAGRAPH SEPARATOR","inv","\n\n","PSEP"],
+  // espacios no estándar -> espacio normal
+  ["00A0","NO-BREAK SPACE","spc"," ","NBSP"],
+  ["1680","OGHAM SPACE MARK","spc"," ","OGSP"],
+  ["2000","EN QUAD","spc"," ","ENQ"],
+  ["2001","EM QUAD","spc"," ","EMQ"],
+  ["2002","EN SPACE","spc"," ","ENSP"],
+  ["2003","EM SPACE","spc"," ","EMSP"],
+  ["2004","THREE-PER-EM SPACE","spc"," ","3/M"],
+  ["2005","FOUR-PER-EM SPACE","spc"," ","4/M"],
+  ["2006","SIX-PER-EM SPACE","spc"," ","6/M"],
+  ["2007","FIGURE SPACE","spc"," ","FIG"],
+  ["2008","PUNCTUATION SPACE","spc"," ","PUN"],
+  ["2009","THIN SPACE","spc"," ","THIN"],
+  ["200A","HAIR SPACE","spc"," ","HAIR"],
+  ["202F","NARROW NO-BREAK SPACE","spc"," ","NNBSP"],
+  ["205F","MEDIUM MATHEMATICAL SPACE","spc"," ","MMSP"],
+  ["3000","IDEOGRAPHIC SPACE","spc"," ","IDEO"],
+  // comillas / apóstrofos curvos -> rectos
+  ["2018","LEFT SINGLE QUOTATION MARK","quo","'","‘"],
+  ["2019","RIGHT SINGLE QUOTATION MARK","quo","'","’"],
+  ["201A","SINGLE LOW-9 QUOTATION MARK","quo","'","‚"],
+  ["201B","SINGLE HIGH-REVERSED-9 QUOTATION MARK","quo","'","‛"],
+  ["201C","LEFT DOUBLE QUOTATION MARK","quo","\"","“"],
+  ["201D","RIGHT DOUBLE QUOTATION MARK","quo","\"","”"],
+  ["201E","DOUBLE LOW-9 QUOTATION MARK","quo","\"","„"],
+  ["201F","DOUBLE HIGH-REVERSED-9 QUOTATION MARK","quo","\"","‟"],
+  ["2032","PRIME","quo","'","′"],
+  ["2033","DOUBLE PRIME","quo","\"","″"],
+  ["02BC","MODIFIER LETTER APOSTROPHE","quo","'","ʼ"],
+  // guiones y puntos tipográficos -> ASCII
+  ["2012","FIGURE DASH","dsh","-","‒"],
+  ["2013","EN DASH","dsh","-","–"],
+  ["2014","EM DASH","dsh","-","—"],
+  ["2015","HORIZONTAL BAR","dsh","-","―"],
+  ["2212","MINUS SIGN","dsh","-","−"],
+  ["2026","HORIZONTAL ELLIPSIS","dsh","...","…"],
+];
+const MAP = new Map();
+for (const [hex,name,cat,repl,abbr] of DEF){
+  MAP.set(parseInt(hex,16), {name, cat, repl, abbr, hex});
+}
+
+// ---- elementos ------------------------------------------------------------
+const input = document.getElementById("in");
+const hl    = document.getElementById("hl");
+const countEl = document.getElementById("count");
+const legendEl = document.getElementById("legend");
+const toastEl = document.getElementById("toast");
+const enabled = {inv:true, spc:true, quo:true, dsh:true};
+
+// construir leyenda con toggles
+const counts = {inv:0, spc:0, quo:0, dsh:0};
+for (const k of Object.keys(CATS)){
+  const lab = document.createElement("label");
+  lab.className = "cat " + k;
+  lab.innerHTML = `<input type="checkbox" checked>` +
+    `<span class="sw"></span>${CATS[k]} <span class="n" data-c="${k}">0</span>`;
+  lab.querySelector("input").addEventListener("change", e => { enabled[k] = e.target.checked; });
+  legendEl.appendChild(lab);
+}
+
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// ---- render + conteo ------------------------------------------------------
+let raf = 0;
+function refresh(){
+  const text = input.value;
+  for (const k in counts) counts[k] = 0;
+  let html = "", buf = "", total = 0;
+  for (const ch of text){
+    const g = MAP.get(ch.codePointAt(0));
+    if (g){
+      if (buf){ html += esc(buf); buf = ""; }
+      counts[g.cat]++; total++;
+      const title = `U+${g.hex} ${g.name}`;
+      html += `<span class="g ${g.cat}" title="${title}" data-a="${esc(g.abbr)}">${esc(ch)}</span>`;
+    } else buf += ch;
+  }
+  if (buf) html += esc(buf);
+  if (text.endsWith("\n")) html += " ";          // evita que se corte la última línea
+  if (!text) html = `<span class="empty"></span>`;
+  hl.innerHTML = html;
+
+  countEl.innerHTML = total
+    ? `<b>${total}</b> caracter${total===1?"":"es"} fantasma`
+    : `<b style="color:var(--ok)">0</b> — texto limpio ✓`;
+  countEl.classList.toggle("clean", total===0 && text.length>0);
+  for (const k in counts) legendEl.querySelector(`[data-c="${k}"]`).textContent = counts[k];
+}
+function scheduleRefresh(){
+  if (raf) return;
+  raf = requestAnimationFrame(() => { raf = 0; refresh(); });
+}
+
+// scroll sincronizado
+input.addEventListener("scroll", () => {
+  hl.style.transform = `translate(${-input.scrollLeft}px, ${-input.scrollTop}px)`;
+});
+input.addEventListener("input", scheduleRefresh);
+
+// ---- limpiar + copiar -----------------------------------------------------
+function cleanText(){
+  let out = "", changed = 0;
+  for (const ch of input.value){
+    const g = MAP.get(ch.codePointAt(0));
+    if (g && enabled[g.cat]){ out += g.repl; changed++; }
+    else out += ch;
+  }
+  return {out, changed};
+}
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch(_){
+    try { const t=document.createElement("textarea"); t.value=text; document.body.appendChild(t);
+      t.select(); document.execCommand("copy"); t.remove(); return true; } catch(e){ return false; }
+  }
+}
+function toast(msg){
+  toastEl.textContent = msg; toastEl.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove("show"), 2400);
+}
+
+document.getElementById("cleanBtn").addEventListener("click", async () => {
+  if (!input.value){ toast("No hay texto que limpiar."); return; }
+  const {out, changed} = cleanText();
+  input.value = out;
+  refresh();
+  const ok = await copy(out);
+  if (!changed) toast(ok ? "Nada que limpiar — copiado tal cual." : "Nada que limpiar.");
+  else toast(`${ok ? "Copiado · " : ""}${changed} caracter${changed===1?"":"es"} limpiado${changed===1?"":"s"}.`);
+});
+
+document.getElementById("clear").addEventListener("click", () => {
+  input.value = ""; refresh(); input.focus();
+});
+
+const DEMO =
+  'El “mejor” precio — solo… ‘hoy’.\n' +
+  'Copia​este​texto​(tiene zero-width) y el soft­hyphen.\n' +
+  'Sangría con em-space y número: 1 000 (narrow nbsp).\n' +
+  '‮otxeT lanoicceridib‬ al final.';
+document.getElementById("demo").addEventListener("click", () => {
+  input.value = DEMO; refresh(); input.focus();
+});
+
+refresh();
+</script>
+</body>
+</html>
