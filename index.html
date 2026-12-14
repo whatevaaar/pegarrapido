@@ -7,7 +7,7 @@
 <style>
   :root{
     --bg:#0b0d12; --panel:#0f1218; --line:#232838; --ink:#e7ecf3; --mut:#8b93a7;
-    --inv:#e5484d; --spc:#f5a524; --quo:#5aa0ff; --dsh:#b47bff; --ok:#30d158;
+    --inv:#e5484d; --spc:#f5a524; --quo:#5aa0ff; --dsh:#b47bff; --box:#2dd4bf; --ok:#30d158;
   }
   *{box-sizing:border-box}
   html,body{margin:0}
@@ -55,6 +55,7 @@
     color:rgba(255,190,70,.95); font-weight:800; pointer-events:none}
   .g.quo{background:rgba(90,160,255,.24); box-shadow:inset 0 0 0 1px rgba(120,180,255,.55)}
   .g.dsh{background:rgba(180,123,255,.24); box-shadow:inset 0 0 0 1px rgba(190,140,255,.55)}
+  .g.box{background:rgba(45,212,191,.24); box-shadow:inset 0 0 0 1px rgba(45,212,191,.55)}
   /* legend / stats */
   .bar{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:14px 0 2px}
   .count{font-size:15px}
@@ -67,7 +68,7 @@
   .cat .sw{width:10px; height:10px; border-radius:3px}
   .cat .n{font-variant-numeric:tabular-nums; color:var(--ink); font-weight:600}
   .cat.inv .sw{background:var(--inv)} .cat.spc .sw{background:var(--spc)}
-  .cat.quo .sw{background:var(--quo)} .cat.dsh .sw{background:var(--dsh)}
+  .cat.quo .sw{background:var(--quo)} .cat.dsh .sw{background:var(--dsh)} .cat.box .sw{background:var(--box)}
   .hint{color:var(--mut); font-size:12.5px; margin-top:10px}
   footer{color:#4a5366; font-size:12px; margin-top:26px; text-align:center}
   .bmc{display:inline-flex; align-items:center; gap:7px; margin-top:16px; padding:9px 15px;
@@ -89,8 +90,10 @@
     zero-width, soft hyphen, nbsp, comillas curvas— para limpiarlos de un botón.</p>
 
   <div class="toolbar">
-    <button id="demo">Pegar ejemplo</button>
+    <button id="demo">Ejemplo fantasmas</button>
+    <button id="demoChat">Ejemplo chat</button>
     <button id="clear">Vaciar</button>
+    <button id="reflowBtn" title="Quita la sangría, las barras de cita (▎) y reúne las líneas cortadas por la terminal">Limpiar pegado de chat ⤵</button>
     <button id="cleanBtn" class="primary">Limpiar y copiar</button>
   </div>
 
@@ -108,7 +111,9 @@
     <b style="color:var(--inv)">invisibles</b> se borran,
     <b style="color:var(--spc)">espacios raros</b> → espacio normal,
     <b style="color:var(--quo)">comillas curvas</b> → rectas,
-    <b style="color:var(--dsh)">guiones/puntos</b> → ASCII.</p>
+    <b style="color:var(--dsh)">guiones/puntos</b> → ASCII,
+    <b style="color:var(--box)">bloques/gutter</b> (la barra <b>▎</b> de Claude) se borran.
+    ¿Pegaste de un chat con sangría y líneas cortadas? Usa <b>Limpiar pegado de chat ⤵</b> para reunir los párrafos.</p>
 
   <footer>
     Todo pasa en tu navegador — nada se sube a ningún lado. Un solo archivo, cero dependencias.<br>
@@ -121,7 +126,7 @@
 "use strict";
 // ---- catálogo de caracteres fantasma -------------------------------------
 // [hex, nombre, categoría, reemplazo, abreviatura]
-const CATS = {inv:"Invisible", spc:"Espacio raro", quo:"Comilla curva", dsh:"Guion/puntos"};
+const CATS = {inv:"Invisible", spc:"Espacio raro", quo:"Comilla curva", dsh:"Guion/puntos", box:"Bloque/gutter"};
 const DEF = [
   // invisibles / control de formato -> se eliminan
   ["200B","ZERO WIDTH SPACE","inv","","ZWSP"],
@@ -192,6 +197,28 @@ const DEF = [
   ["2015","HORIZONTAL BAR","dsh","-","―"],
   ["2212","MINUS SIGN","dsh","-","−"],
   ["2026","HORIZONTAL ELLIPSIS","dsh","...","…"],
+  // bloques y box-drawing usados como barra de cita / gutter (p.ej. el ▎ de Claude Code) -> se eliminan
+  ["2502","BOX DRAWINGS LIGHT VERTICAL","box","","│"],
+  ["2503","BOX DRAWINGS HEAVY VERTICAL","box","","┃"],
+  ["2506","BOX DRAWINGS LIGHT TRIPLE DASH VERTICAL","box","","┆"],
+  ["2507","BOX DRAWINGS HEAVY TRIPLE DASH VERTICAL","box","","┇"],
+  ["250A","BOX DRAWINGS LIGHT QUADRUPLE DASH VERTICAL","box","","┊"],
+  ["250B","BOX DRAWINGS HEAVY QUADRUPLE DASH VERTICAL","box","","┋"],
+  ["2591","LIGHT SHADE","box","","░"],
+  ["2592","MEDIUM SHADE","box","","▒"],
+  ["2593","DARK SHADE","box","","▓"],
+  ["2588","FULL BLOCK","box","","█"],
+  ["2589","LEFT SEVEN EIGHTHS BLOCK","box","","▉"],
+  ["258A","LEFT THREE QUARTERS BLOCK","box","","▊"],
+  ["258B","LEFT FIVE EIGHTHS BLOCK","box","","▋"],
+  ["258C","LEFT HALF BLOCK","box","","▌"],
+  ["258D","LEFT THREE EIGHTHS BLOCK","box","","▍"],
+  ["258E","LEFT ONE QUARTER BLOCK","box","","▎"],
+  ["258F","LEFT ONE EIGHTH BLOCK","box","","▏"],
+  ["2590","RIGHT HALF BLOCK","box","","▐"],
+  ["2595","RIGHT ONE EIGHTH BLOCK","box","","▕"],
+  ["2223","DIVIDES","box","","∣"],
+  ["2758","LIGHT VERTICAL BAR","box","","❘"],
 ];
 const MAP = new Map();
 for (const [hex,name,cat,repl,abbr] of DEF){
@@ -204,10 +231,10 @@ const hl    = document.getElementById("hl");
 const countEl = document.getElementById("count");
 const legendEl = document.getElementById("legend");
 const toastEl = document.getElementById("toast");
-const enabled = {inv:true, spc:true, quo:true, dsh:true};
+const enabled = {inv:true, spc:true, quo:true, dsh:true, box:true};
 
 // construir leyenda con toggles
-const counts = {inv:0, spc:0, quo:0, dsh:0};
+const counts = {inv:0, spc:0, quo:0, dsh:0, box:0};
 for (const k of Object.keys(CATS)){
   const lab = document.createElement("label");
   lab.className = "cat " + k;
@@ -266,6 +293,22 @@ function cleanText(){
   }
   return {out, changed};
 }
+// reflow: quita sangría y barras de cita al inicio de cada línea, y reúne las
+// líneas cortadas por el ancho de la terminal (párrafo = bloque entre líneas vacías).
+const GUTTER = /^[\s |>│┃┆┇┊┋░-▓█-▐▕∣❘]+/;
+function reflow(src){
+  const lines = src.replace(/\r\n?/g, "\n").split("\n").map(l =>
+    l.replace(GUTTER, "").replace(/[ \t ]+$/, "")
+  );
+  const paras = [];
+  let cur = [];
+  for (const l of lines){
+    if (l === ""){ if (cur.length){ paras.push(cur.join(" ")); cur = []; } }
+    else cur.push(l);
+  }
+  if (cur.length) paras.push(cur.join(" "));
+  return paras.join("\n\n").replace(/[ \t]{2,}/g, " ");
+}
 async function copy(text){
   try { await navigator.clipboard.writeText(text); return true; }
   catch(_){
@@ -288,6 +331,17 @@ document.getElementById("cleanBtn").addEventListener("click", async () => {
   else toast(`${ok ? "Copiado · " : ""}${changed} caracter${changed===1?"":"es"} limpiado${changed===1?"":"s"}.`);
 });
 
+document.getElementById("reflowBtn").addEventListener("click", async () => {
+  if (!input.value){ toast("No hay texto que limpiar."); return; }
+  const before = input.value;
+  const {out} = cleanText();           // primero limpia caracteres (incluye ▎ y bloques)
+  const result = reflow(out);          // luego quita sangría/gutter y reúne líneas
+  input.value = result;
+  refresh();
+  const ok = await copy(result);
+  toast(before === result ? "No había formato que limpiar." : (ok ? "Copiado · formato de chat limpiado." : "Formato limpiado."));
+});
+
 document.getElementById("clear").addEventListener("click", () => {
   input.value = ""; refresh(); input.focus();
 });
@@ -299,6 +353,19 @@ const DEMO =
   '‮otxeT lanoicceridib‬ al final.';
 document.getElementById("demo").addEventListener("click", () => {
   input.value = DEMO; refresh(); input.focus();
+});
+
+// ejemplo tipo chat/terminal: sangría + barra de cita ▎ + líneas cortadas
+const DEMO_CHAT =
+  'Claude respondió lo siguiente:\n' +
+  '  ▎ At Creai my core job is shipping AI-written changes safely, so this is the\n' +
+  '  ▎ normal case rather than the exception. A recent one: I had Claude Code\n' +
+  '  ▎ refactor a tangled service module into a layered structure.\n' +
+  '  ▎\n' +
+  '  ▎ The lesson: with agent-written code the review bottleneck moves from\n' +
+  '  ▎ reading the diff to trusting the gates.';
+document.getElementById("demoChat").addEventListener("click", () => {
+  input.value = DEMO_CHAT; refresh(); input.focus();
 });
 
 refresh();
