@@ -21,35 +21,47 @@
   h1{font-size:26px; margin:0; letter-spacing:-.5px}
   h1 .dot{color:var(--inv)}
   .sub{color:var(--mut); font-size:13.5px; margin:0 0 18px}
-  .toolbar{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px}
+  .toolbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px}
+  .toolbar .spacer{flex:1 1 auto}
   button{
     font:inherit; font-size:13.5px; color:var(--ink); background:#161b26; border:1px solid var(--line);
-    padding:8px 13px; border-radius:9px; cursor:pointer; transition:.12s;
+    padding:8px 13px; border-radius:9px; cursor:pointer; transition:background .12s,border-color .12s,color .12s;
   }
   button:hover{border-color:#39415a; background:#1b2231}
   button.primary{background:linear-gradient(#2b63d6,#2452b8); border-color:#3a6fe0; color:#fff; font-weight:600}
   button.primary:hover{filter:brightness(1.08)}
-  button:disabled{opacity:.45; cursor:default}
+  button.ok{background:linear-gradient(#1f9d57,#17824a); border-color:#2ab968; color:#fff}
+  button.ghost{background:transparent; border-color:transparent; color:var(--mut)}
+  button.ghost:hover{background:#161b26; color:var(--ink); border-color:var(--line)}
+  button.reflow{border-color:#2b63d6; color:#bcd3ff}
+  button.reflow:hover{background:#15213a; border-color:#3a6fe0}
+  button.danger-h:hover{border-color:#5a2730; background:#241317; color:#ff9b9b}
+  button:disabled{opacity:.4; cursor:default}
+  button:focus-visible, .cat:focus-within, a.bmc:focus-visible{outline:2px solid #8ab4ff; outline-offset:2px}
   .ed{position:relative; height:320px; border:1px solid var(--line); border-radius:13px; background:var(--panel); overflow:hidden}
+  .ed:focus-within{border-color:#3a6fe0; box-shadow:0 0 0 1px #3a6fe0}
   #back{position:absolute; inset:0; overflow:hidden; pointer-events:none}
   #hl, #in{
     font:15px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
     padding:16px; white-space:pre-wrap; overflow-wrap:break-word; word-break:break-word; letter-spacing:0;
   }
-  #hl{margin:0; color:var(--ink); will-change:transform}
+  #hl{margin:0; color:var(--ink); will-change:transform}   /* padding-right se ajusta por JS para alinear con el scrollbar del textarea */
   #in{
     position:absolute; inset:0; margin:0; border:0; resize:none; outline:none;
-    color:transparent; background:transparent; caret-color:#8ab4ff; overflow:auto; scrollbar-width:thin;
+    color:transparent; background:transparent; caret-color:#8ab4ff;
+    overflow-y:scroll; overflow-x:auto; scrollbar-gutter:stable; scrollbar-width:thin;
   }
   #in::selection{background:rgba(138,180,255,.28)}
-  #in::placeholder{color:#4a5366}
+  #in::placeholder{color:#6b7488}
   .empty{color:#55607a}
   /* ghost markers */
   .g{position:relative; border-radius:3px}
   .g.inv{background:rgba(229,72,77,.22); box-shadow:inset 0 0 0 1px rgba(229,90,95,.55)}
   .g.inv::after{content:attr(data-a); position:absolute; left:50%; bottom:100%; transform:translateX(-50%);
     margin-bottom:2px; background:var(--inv); color:#fff; font:700 8px/1 ui-sans-serif,system-ui;
-    letter-spacing:.3px; padding:2px 3px; border-radius:3px; white-space:nowrap; pointer-events:none}
+    letter-spacing:.3px; padding:2px 3px; border-radius:3px; white-space:nowrap; pointer-events:none;
+    opacity:.85; z-index:1}
+  .g.inv:hover::after{opacity:1; z-index:6; transform:translateX(-50%) scale(1.18)}
   .g.spc{background:rgba(245,165,36,.24); box-shadow:inset 0 0 0 1px rgba(245,180,60,.5)}
   .g.spc::after{content:'·'; position:absolute; left:50%; top:48%; transform:translate(-50%,-50%);
     color:rgba(255,190,70,.95); font-weight:800; pointer-events:none}
@@ -61,16 +73,22 @@
   .count{font-size:15px}
   .count b{font-size:22px; font-variant-numeric:tabular-nums}
   .count.clean{color:var(--ok)}
-  .legend{display:flex; gap:7px; flex-wrap:wrap; margin-left:auto}
-  .cat{display:inline-flex; align-items:center; gap:7px; padding:5px 10px 5px 8px; border:1px solid var(--line);
-    border-radius:999px; cursor:pointer; user-select:none; font-size:12.5px; color:var(--mut)}
-  .cat input{accent-color:#2b63d6; margin:0}
+  .legend{display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-left:auto}
+  .legend-lbl{color:var(--mut); font-size:12.5px; font-weight:600; margin-right:1px}
+  .cat{display:inline-flex; align-items:center; gap:7px; padding:6px 12px 6px 10px; border:1px solid var(--line);
+    border-radius:999px; cursor:pointer; user-select:none; font-size:12.5px; color:#c8cfdd}
+  .cat input{accent-color:#2b63d6; margin:0; width:15px; height:15px}
   .cat .sw{width:10px; height:10px; border-radius:3px}
-  .cat .n{font-variant-numeric:tabular-nums; color:var(--ink); font-weight:600}
+  .cat .n{font-variant-numeric:tabular-nums; color:var(--ink); font-weight:700}
+  .cat:has(input:not(:checked)){opacity:.5}
+  .cat:has(input:not(:checked)) .nm{text-decoration:line-through}
   .cat.inv .sw{background:var(--inv)} .cat.spc .sw{background:var(--spc)}
   .cat.quo .sw{background:var(--quo)} .cat.dsh .sw{background:var(--dsh)} .cat.box .sw{background:var(--box)}
   .hint{color:var(--mut); font-size:12.5px; margin-top:10px}
-  footer{color:#4a5366; font-size:12px; margin-top:26px; text-align:center}
+  .priv{color:#8b93a7; font-size:12px; margin:0 2px 10px; display:flex; align-items:center; gap:6px}
+  .priv b{color:#aeb6c6; font-weight:600}
+  .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
+  footer{color:#6b7488; font-size:12px; margin-top:26px; text-align:center}
   .bmc{display:inline-flex; align-items:center; gap:7px; margin-top:16px; padding:9px 15px;
     background:#ffdd00; color:#0b0d12; font-weight:700; font-size:13.5px; text-decoration:none;
     border-radius:10px; transition:.12s}
@@ -79,27 +97,37 @@
     background:#10203a; border:1px solid #2b63d6; color:#dce8ff; padding:10px 16px; border-radius:10px;
     font-size:13.5px; transition:.22s; pointer-events:none; box-shadow:0 10px 30px rgba(0,0,0,.4)}
   #toast.show{opacity:1; transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important}
+    .bmc:hover{transform:none}
+    .g.inv:hover::after{transform:translateX(-50%)}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Pegar<span class="dot">·</span>rápido</h1>
+    <h1 aria-label="Pegarrápido">Pegar<span class="dot">·</span>rápido</h1>
   </header>
-  <p class="sub">Pega texto de PDFs, Slack o LLMs y te pinta los caracteres fantasma invisibles —
-    zero-width, soft hyphen, nbsp, comillas curvas— para limpiarlos de un botón.</p>
+  <p class="sub">¿Pegaste de Word, WhatsApp, un PDF o ChatGPT y algo se ve raro o rompe el formato?
+    Te pinta los caracteres invisibles y problemáticos —zero-width, nbsp, comillas curvas, la barra <b>▎</b>
+    de la terminal— y los limpia de un botón.</p>
+
+  <div class="priv">🔒 <span><b>Todo pasa en tu navegador</b> — nada se sube a ningún lado.</span></div>
 
   <div class="toolbar">
-    <button id="demo">Ejemplo fantasmas</button>
-    <button id="demoChat">Ejemplo chat</button>
-    <button id="clear">Vaciar</button>
-    <button id="reflowBtn" title="Quita la sangría, las barras de cita (▎) y reúne las líneas cortadas por la terminal">Limpiar pegado de chat ⤵</button>
+    <button id="demo" class="ghost">Ejemplo fantasmas</button>
+    <button id="demoChat" class="ghost">Ejemplo terminal/LLM</button>
+    <button id="clear" class="danger-h">Vaciar</button>
+    <button id="undo" class="danger-h" disabled>Deshacer</button>
+    <span class="spacer"></span>
+    <button id="reflowBtn" class="reflow" title="Quita la sangría, las barras de cita (▎) y reúne las líneas cortadas por la terminal en párrafos. También limpia los caracteres fantasma.">Reunir párrafos de chat ⤵</button>
     <button id="cleanBtn" class="primary">Limpiar y copiar</button>
   </div>
 
   <div class="ed">
     <div id="back"><div id="hl"></div></div>
-    <textarea id="in" spellcheck="false" autocomplete="off" autocapitalize="off"
+    <textarea id="in" aria-label="Texto a limpiar" spellcheck="false" autocomplete="off" autocapitalize="off"
       placeholder="Pega aquí tu texto…"></textarea>
   </div>
 
@@ -107,20 +135,21 @@
     <div class="count" id="count"><b>0</b> caracteres fantasma</div>
     <div class="legend" id="legend"></div>
   </div>
-  <p class="hint">Pasa el cursor sobre un resaltado para ver qué es. Las casillas controlan qué se limpia:
-    <b style="color:var(--inv)">invisibles</b> se borran,
+  <p class="sr-only" id="srsum" aria-live="polite"></p>
+  <p class="hint">Las casillas de arriba deciden <b>qué se limpia</b> al pulsar el botón (desmárcalas para conservar esa categoría).
+    <b style="color:var(--inv)">Invisibles</b> y <b style="color:var(--box)">bloques/gutter</b> (la barra <b>▎</b>) se borran,
     <b style="color:var(--spc)">espacios raros</b> → espacio normal,
     <b style="color:var(--quo)">comillas curvas</b> → rectas,
-    <b style="color:var(--dsh)">guiones/puntos</b> → ASCII,
-    <b style="color:var(--box)">bloques/gutter</b> (la barra <b>▎</b> de Claude) se borran.
-    ¿Pegaste de un chat con sangría y líneas cortadas? Usa <b>Limpiar pegado de chat ⤵</b> para reunir los párrafos.</p>
+    <b style="color:var(--dsh)">guiones/puntos</b> → ASCII.
+    Toca o pasa el cursor sobre un resaltado para ver qué es. ¿Pegaste de una terminal/LLM con sangría y líneas cortadas?
+    Usa <b>Reunir párrafos de chat ⤵</b>.</p>
 
   <footer>
     Todo pasa en tu navegador — nada se sube a ningún lado. Un solo archivo, cero dependencias.<br>
     <a class="bmc" href="https://buymeacoffee.com/emilianohil" target="_blank" rel="noopener">☕ Buy me a coffee</a>
   </footer>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 "use strict";
@@ -231,15 +260,20 @@ const hl    = document.getElementById("hl");
 const countEl = document.getElementById("count");
 const legendEl = document.getElementById("legend");
 const toastEl = document.getElementById("toast");
+const srsum = document.getElementById("srsum");
+const undoBtn = document.getElementById("undo");
 const enabled = {inv:true, spc:true, quo:true, dsh:true, box:true};
 
 // construir leyenda con toggles
 const counts = {inv:0, spc:0, quo:0, dsh:0, box:0};
+const legLbl = document.createElement("span");
+legLbl.className = "legend-lbl"; legLbl.textContent = "Limpiar:";
+legendEl.appendChild(legLbl);
 for (const k of Object.keys(CATS)){
   const lab = document.createElement("label");
   lab.className = "cat " + k;
-  lab.innerHTML = `<input type="checkbox" checked>` +
-    `<span class="sw"></span>${CATS[k]} <span class="n" data-c="${k}">0</span>`;
+  lab.innerHTML = `<input type="checkbox" checked aria-label="Limpiar ${CATS[k]}">` +
+    `<span class="sw"></span><span class="nm">${CATS[k]}</span> <span class="n" data-c="${k}">0</span>`;
   lab.querySelector("input").addEventListener("change", e => { enabled[k] = e.target.checked; });
   legendEl.appendChild(lab);
 }
@@ -266,11 +300,26 @@ function refresh(){
   if (!text) html = `<span class="empty"></span>`;
   hl.innerHTML = html;
 
-  countEl.innerHTML = total
-    ? `<b>${total}</b> caracter${total===1?"":"es"} fantasma`
-    : `<b style="color:var(--ok)">0</b> — texto limpio ✓`;
-  countEl.classList.toggle("clean", total===0 && text.length>0);
+  if (!text){
+    countEl.innerHTML = `<span style="color:var(--mut)">Esperando texto…</span>`;
+    countEl.classList.remove("clean");
+  } else if (total){
+    countEl.innerHTML = `<b>${total}</b> caracter${total===1?"":"es"} fantasma`;
+    countEl.classList.remove("clean");
+  } else {
+    countEl.innerHTML = `<b style="color:var(--ok)">0</b> — texto limpio ✓`;
+    countEl.classList.add("clean");
+  }
   for (const k in counts) legendEl.querySelector(`[data-c="${k}"]`).textContent = counts[k];
+
+  // resumen accesible (lo que se encontró, sin depender del hover)
+  if (!text) srsum.textContent = "";
+  else if (!total) srsum.textContent = "Sin caracteres fantasma.";
+  else {
+    const parts = [];
+    for (const k in counts) if (counts[k]) parts.push(`${counts[k]} ${CATS[k].toLowerCase()}`);
+    srsum.textContent = `${total} caracteres fantasma: ${parts.join(", ")}.`;
+  }
 }
 function scheduleRefresh(){
   if (raf) return;
@@ -297,8 +346,10 @@ function cleanText(){
 // líneas cortadas por el ancho de la terminal (párrafo = bloque entre líneas vacías).
 const GUTTER = /^[\s |>│┃┆┇┊┋░-▓█-▐▕∣❘]+/;
 function reflow(src){
+  // el gutter solo quita la barra ▎/bloques si la categoría "box" está activa
+  const re = enabled.box ? GUTTER : /^[\s |>]+/;
   const lines = src.replace(/\r\n?/g, "\n").split("\n").map(l =>
-    l.replace(GUTTER, "").replace(/[ \t ]+$/, "")
+    l.replace(re, "").replace(/[ \t ]+$/, "")
   );
   const paras = [];
   let cur = [];
@@ -321,28 +372,54 @@ function toast(msg){
   clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove("show"), 2400);
 }
 
-document.getElementById("cleanBtn").addEventListener("click", async () => {
+// ---- deshacer (un nivel) --------------------------------------------------
+let undoSnap = null;
+function setUndo(prev){ undoSnap = prev; undoBtn.disabled = (prev === null); }
+undoBtn.addEventListener("click", () => {
+  if (undoSnap === null) return;
+  input.value = undoSnap; setUndo(null); refresh(); input.focus();
+  toast("Deshecho.");
+});
+// escribir a mano invalida el deshacer (no queremos pisar lo que el usuario teclee)
+input.addEventListener("input", () => setUndo(null));
+
+// ---- feedback inline en el botón ------------------------------------------
+function flashOk(btn, label){
+  if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+  btn.textContent = label; btn.classList.add("ok");
+  clearTimeout(btn._t);
+  btn._t = setTimeout(() => { btn.textContent = btn.dataset.label; btn.classList.remove("ok"); }, 1500);
+}
+
+const cleanBtn = document.getElementById("cleanBtn");
+const reflowBtn = document.getElementById("reflowBtn");
+
+cleanBtn.addEventListener("click", async () => {
   if (!input.value){ toast("No hay texto que limpiar."); return; }
+  const before = input.value;
   const {out, changed} = cleanText();
-  input.value = out;
-  refresh();
+  input.value = out; refresh();
   const ok = await copy(out);
+  if (changed) setUndo(before);
+  if (ok && changed) flashOk(cleanBtn, "Copiado ✓");
   if (!changed) toast(ok ? "Nada que limpiar — copiado tal cual." : "Nada que limpiar.");
   else toast(`${ok ? "Copiado · " : ""}${changed} caracter${changed===1?"":"es"} limpiado${changed===1?"":"s"}.`);
 });
 
-document.getElementById("reflowBtn").addEventListener("click", async () => {
+reflowBtn.addEventListener("click", async () => {
   if (!input.value){ toast("No hay texto que limpiar."); return; }
   const before = input.value;
-  const {out} = cleanText();           // primero limpia caracteres (incluye ▎ y bloques)
+  const {out} = cleanText();           // primero limpia caracteres (incluye ▎ y bloques si box está activo)
   const result = reflow(out);          // luego quita sangría/gutter y reúne líneas
-  input.value = result;
-  refresh();
+  input.value = result; refresh();
   const ok = await copy(result);
-  toast(before === result ? "No había formato que limpiar." : (ok ? "Copiado · formato de chat limpiado." : "Formato limpiado."));
+  if (before !== result) setUndo(before);
+  if (ok && before !== result) flashOk(reflowBtn, "Copiado ✓");
+  toast(before === result ? "No había formato que reunir." : (ok ? "Copiado · párrafos reunidos." : "Párrafos reunidos."));
 });
 
 document.getElementById("clear").addEventListener("click", () => {
+  if (input.value) setUndo(input.value);
   input.value = ""; refresh(); input.focus();
 });
 
@@ -352,7 +429,7 @@ const DEMO =
   'Sangría con em-space y número: 1 000 (narrow nbsp).\n' +
   '‮otxeT lanoicceridib‬ al final.';
 document.getElementById("demo").addEventListener("click", () => {
-  input.value = DEMO; refresh(); input.focus();
+  input.value = DEMO; setUndo(null); refresh(); input.focus();
 });
 
 // ejemplo tipo chat/terminal: sangría + barra de cita ▎ + líneas cortadas
@@ -365,8 +442,17 @@ const DEMO_CHAT =
   '  ▎ The lesson: with agent-written code the review bottleneck moves from\n' +
   '  ▎ reading the diff to trusting the gates.';
 document.getElementById("demoChat").addEventListener("click", () => {
-  input.value = DEMO_CHAT; refresh(); input.focus();
+  input.value = DEMO_CHAT; setUndo(null); refresh(); input.focus();
 });
+
+// alinear el backdrop con el gutter del scrollbar del textarea (evita que los
+// resaltados se desfasen del texto cuando aparece la barra de scroll)
+function syncGutter(){
+  const sb = input.offsetWidth - input.clientWidth;
+  hl.style.paddingRight = (16 + Math.max(0, sb)) + "px";
+}
+window.addEventListener("resize", syncGutter);
+syncGutter();
 
 refresh();
 </script>

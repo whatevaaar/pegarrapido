@@ -62,6 +62,14 @@ git push                            # Pages redeploya en ~1-2 min
 ```
 Nota: `user.name`/`user.email` están seteados **solo en este repo** (`whatevaaar`), no globalmente.
 
+## Pasada de UX (2026-12-14)
+Dos agentes (rol usuario + UI/UX) revisaron la app; ver `REVIEW.md` para el detalle. Se aplicó:
+jerarquía del toolbar en grupos, botón de reflow renombrado "Reunir párrafos de chat ⤵",
+leyenda como control claro (header "Limpiar:" + off tachado), **Deshacer** de un nivel,
+**"Copiado ✓"** inline, estado vacío neutro, privacidad arriba, fix del bug reflow-vs-toggle, y
+una pasada de accesibilidad (aria-labels, `aria-live`, `:focus-visible`, contraste AA,
+`prefers-reduced-motion`, resumen accesible `#srsum`, alineación del overlay con el scrollbar).
+
 ## Posibles próximos pasos (no hechos)
 - Resaltar también tabs mezclados con espacios / trailing whitespace (opcional, toggle aparte).
 - Modo "diff" que muestre antes/después al limpiar.
